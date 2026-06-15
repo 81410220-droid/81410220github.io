@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>幼兒遊戲樂園</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;min-height:100vh;background:linear-gradient(135deg,#FFF8E1,#FFECB3,#FFE082);
+  font-family:'Comic Sans MS','Segoe UI',sans-serif;overflow-x:hidden}
+.container{max-width:800px;margin:0 auto;padding:clamp(16px,4vw,40px);text-align:center}
+h1{font-size:clamp(24px,6vw,48px);color:#5D4037;text-shadow:2px 2px 0 rgba(255,255,255,0.8);
+  margin-bottom:clamp(8px,2vw,20px);letter-spacing:3px}
+.sub{font-size:clamp(14px,3vw,22px);color:#8D6E63;margin-bottom:clamp(20px,5vw,40px);letter-spacing:1px}
+.games{display:flex;flex-direction:column;gap:clamp(12px,3vw,24px);align-items:center}
+.card{display:flex;align-items:center;gap:clamp(12px,3vw,24px);
+  background:rgba(255,255,255,0.85);border-radius:20px;padding:clamp(12px,3vw,24px) clamp(16px,4vw,32px);
+  width:100%;max-width:580px;text-decoration:none;color:#5D4037;
+  box-shadow:0 4px 16px rgba(0,0,0,0.08);transition:transform 0.2s,box-shadow 0.2s;text-align:left}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(0,0,0,0.12)}
+.card:active{transform:scale(0.98)}
+.card-icon{font-size:clamp(40px,10vw,72px);flex-shrink:0}
+.card-info{flex:1}
+.card-info h2{font-size:clamp(18px,4vw,28px);margin-bottom:4px}
+.card-info p{font-size:clamp(12px,2.5vw,17px);color:#8D6E63;line-height:1.4}
+.card-info .age{display:inline-block;margin-top:6px;background:#FFCCBC;border-radius:12px;
+  padding:2px 12px;font-size:clamp(10px,2vw,14px);color:#BF360C}
+.footer{margin-top:clamp(24px,6vw,48px);padding:clamp(12px,3vw,24px);
+  background:rgba(255,255,255,0.6);border-radius:16px;font-size:clamp(13px,2.5vw,18px);color:#6D4C41;line-height:1.8}
+.footer strong{color:#4E342E}
+.reflection{margin-top:clamp(20px,5vw,40px);padding:clamp(16px,3vw,32px);
+  background:rgba(227,242,253,0.7);border-radius:16px;text-align:left;
+  border-left:4px solid #42A5F5}
+.reflection h3{font-size:clamp(16px,3.5vw,26px);color:#1565C0;margin-bottom:clamp(10px,2vw,18px);letter-spacing:1px}
+.reflection p{font-size:clamp(13px,2.5vw,17px);color:#37474F;line-height:1.9;margin-bottom:clamp(8px,1.5vw,14px);text-align:justify}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎮 幼兒遊戲樂園</h1>
+  <div class="sub">專為 2–6 歲幼兒設計的互動遊戲</div>
+  <div class="games">
+    <a class="card" href="maze-kids.html">
+      <div class="card-icon">🌀</div>
+      <div class="card-info">
+        <h2>小小探險家走迷宮</h2>
+        <p>拖曳手指沿著路徑走到終點！訓練手眼協調與專注力。</p>
+        <span class="age">👶 3–5 歲</span>
+      </div>
+    </a>
+    <a class="card" href="card-kids.html">
+      <div class="card-icon">🃏</div>
+      <div class="card-info">
+        <h2>動物記憶配對</h2>
+        <p>翻開卡片找到相同的動物！訓練記憶力與觀察力。</p>
+        <span class="age">👶 3–6 歲</span>
+      </div>
+    </a>
+    <a class="card" href="music-kids.html">
+      <div class="card-icon">🎶</div>
+      <div class="card-info">
+        <h2>動物音樂敲敲樂</h2>
+        <p>敲擊彩色木琴發出美妙的聲音！自由演奏或跟著小鳥節奏玩。</p>
+        <span class="age">👶 2–5 歲</span>
+      </div>
+    </a>
+  </div>
+  <div class="footer">
+    <strong>製作者</strong><br>
+    學號：81410220　姓名：李羽捷
+  </div>
+  <div class="reflection">
+    <h3>📖 學習心得</h3>
+    <p>在修習「網際網路與AI應用」這門課程後，我深刻體會到科技如何重塑我們的生活與思維方式。網際網路像是一座無邊界的橋梁，消除了空間的限制，讓資訊的流動與資源的共享變得觸手可及。</p>
+    <p>而 AI 的導入，更將這座橋梁升級為具備思考能力的智慧型系統。從日常的生成式對話、精準的數據分析，到自動化流程的實踐，AI 不僅是強大的生產力工具，更是激發創意與解決複雜問題的得力夥伴。這堂課不僅讓我掌握了網路與 AI 的核心概念，更啟發我思考未來如何將這些技術跨領域應用，在瞬息萬變的數位時代中保持創新與競爭力。</p>
+  </div>
+</div>
+</body>
+</html>

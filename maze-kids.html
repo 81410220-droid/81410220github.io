@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>小小探險家走迷宮</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;touch-action:none;background:#FFF8E1;font-family:'Comic Sans MS','Segoe UI',sans-serif}
+#app{width:100%;height:100%;display:flex;flex-direction:column;position:relative}
+#header{text-align:center;padding:clamp(4px,1vw,12px);flex-shrink:0;background:linear-gradient(180deg,#FFE0B2,#FFCC80)}
+#header h1{font-size:clamp(16px,3.5vw,28px);color:#5D4037;text-shadow:1px 1px 0 rgba(255,255,255,0.8);letter-spacing:2px}
+#header .info{font-size:clamp(10px,2vw,16px);color:#8D6E63;margin-top:2px}
+#top-bar{display:flex;justify-content:space-between;align-items:center;padding:clamp(4px,0.8vw,10px) clamp(8px,2vw,16px);background:rgba(255,255,255,0.5);flex-shrink:0}
+.btn-home{display:inline-flex;align-items:center;gap:4px;padding:clamp(4px,0.8vw,8px) clamp(10px,2vw,18px);border-radius:16px;border:2px solid #BCAAA4;background:rgba(255,255,255,0.85);font-size:clamp(11px,2vw,17px);color:#5D4037;cursor:pointer;text-decoration:none;font-family:inherit;transition:transform 0.15s}
+.btn-home:active{transform:scale(0.93)}
+#maze-area{flex:1;display:flex;align-items:center;justify-content:center;padding:clamp(4px,1vw,12px);position:relative;overflow:hidden}
+canvas{display:block;touch-action:none;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,0.1);background:#FFFDE7;width:100%;height:100%;max-width:min(90vw,90vh);max-height:min(90vw,90vh);cursor:pointer}
+#controls{display:flex;gap:clamp(6px,1.5vw,16px);justify-content:center;padding:clamp(4px,0.8vw,10px);flex-shrink:0;flex-wrap:wrap;background:rgba(255,255,255,0.4)}
+.ctrl-btn{padding:clamp(4px,0.8vw,10px) clamp(12px,2.5vw,24px);border-radius:16px;border:2px solid #BCAAA4;background:rgba(255,255,255,0.85);font-size:clamp(11px,2vw,17px);color:#5D4037;cursor:pointer;font-family:inherit;transition:transform 0.15s;letter-spacing:1px}
+.ctrl-btn:active{transform:scale(0.93)}
+.ctrl-btn.primary{background:#FF8A65;border-color:#FF6D00;color:#fff}
+#status{text-align:center;font-size:clamp(12px,2.2vw,18px);color:#795548;padding:clamp(2px,0.5vw,6px);min-height:1.5em;flex-shrink:0}
+#celebration{position:fixed;inset:0;pointer-events:none;z-index:100;display:none}
+#celebration.active{display:block}
+@keyframes confettiFall{0%{transform:translateY(-10vh) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+.confetti{position:fixed;width:10px;height:10px;z-index:100;pointer-events:none;animation:confettiFall linear forwards}
+#author{position:fixed;bottom:clamp(4px,0.6vw,8px);left:0;width:100%;text-align:center;font-size:clamp(9px,1.5vw,13px);color:#A1887F;pointer-events:none;z-index:50;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>🌀 小小探險家走迷宮</h1>
+    <div class="info">用手指拖曳動物穿過迷宮到星星終點！</div>
+  </div>
+  <div id="top-bar">
+    <a class="btn-home" href="index.html">🏠 回到首頁</a>
+    <span id="level-display" style="font-size:clamp(12px,2vw,17px);color:#795548;">第 1 關</span>
+  </div>
+  <div id="status">👆 按住動物，沿著路徑走到星星！</div>
+  <div id="maze-area">
+    <canvas id="c"></canvas>
+  </div>
+  <div id="controls">
+    <button class="ctrl-btn" id="reset-btn">🔄 重新挑戰</button>
+    <button class="ctrl-btn primary" id="next-btn">▶ 下一關</button>
+  </div>
+  <div id="celebration"></div>
+  <div id="author">製作者：學號 81410220　姓名：李羽捷</div>
+</div>
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status');
+const levelDisplay=document.getElementById('level-display');
+const celebration=document.getElementById('celebration');
+let W,H,cellSize;
+let level=0;
+let maze=[];
+let player={x:0,y:0};
+let goal={x:0,y:0};
+let path=[];
+let trail=[];
+let isDragging=false;
+let completed=false;
+let animFrame=null;
+
+function resize(){
+  const rect=canvas.parentElement.getBoundingClientRect();
+  const s=Math.min(rect.width,rect.height)*0.92;
+  canvas.width=canvas.height=Math.round(s);
+  W=canvas.width;H=canvas.height;
+  if(maze.length>0)cellSize=W/maze[0].length;
+  drawScene();
+}
+window.addEventListener('resize',resize);
+
+function generateMaze(cols,rows){
+  const g=[];
+  for(let r=0;r<rows;r++){
+    g[r]=[];
+    for(let c=0;c<cols;c++)g[r][c]={top:true,right:true,bottom:true,left:true,visited:false};
+  }
+  const stack=[{r:0,c:0}];
+  g[0][0].visited=true;
+  while(stack.length>0){
+    const cur=stack[stack.length-1];
+    const neighbors=[];
+    const dirs=[[-1,0,'top','bottom'],[1,0,'bottom','top'],[0,-1,'left','right'],[0,1,'right','left']];
+    for(const [dr,dc,w1,w2] of dirs){
+      const nr=cur.r+dr,nc=cur.c+dc;
+      if(nr>=0&&nr<rows&&nc>=0&&nc<cols&&!g[nr][nc].visited)neighbors.push({r:nr,c:nc,w1,w2});
+    }
+    if(neighbors.length>0){
+      const n=neighbors[Math.floor(Math.random()*neighbors.length)];
+      g[cur.r][cur.c][n.w1]=false;
+      g[n.r][n.c][n.w2]=false;
+      g[n.r][n.c].visited=true;
+      stack.push({r:n.r,c:n.c});
+    }else stack.pop();
+  }
+  return g;
+}
+
+function loadLevel(idx){
+  const sizes=[{cols:5,rows:5},{cols:6,rows:6},{cols:7,rows:7}];
+  const s=sizes[idx%3];
+  maze=generateMaze(s.cols,s.rows);
+  cellSize=W/s.cols;
+  player={x:0,y:0};
+  goal={x:s.cols-1,y:s.rows-1};
+  trail=[];
+  completed=false;
+  isDragging=false;
+  levelDisplay.textContent=`第 ${idx+1} 關`;
+  statusEl.textContent='👆 按住動物，沿著路徑走到星星！';
+  if(animFrame)cancelAnimationFrame(animFrame);
+  drawScene();
+}
+
+function getCanvasPos(cx,cy){
+  const r=canvas.getBoundingClientRect();
+  return {x:(cx-r.left)*canvas.width/r.width,y:(cy-r.top)*canvas.height/r.height};
+}
+
+function handleDown(e){
+  if(completed)return;
+  const p=e.touches?{x:e.touches[0].clientX,y:e.touches[0].clientY}:{x:e.clientX,y:e.clientY};
+  const pos=getCanvasPos(p.x,p.y);
+  const c=Math.floor(pos.x/cellSize),r=Math.floor(pos.y/cellSize);
+  if(r===player.y&&c===player.x){isDragging=true;trail=[{x:player.x,y:player.y}];}
+}
+
+function handleMove(e){
+  if(!isDragging||completed)return;
+  e.preventDefault();
+  const p=e.touches?{x:e.touches[0].clientX,y:e.touches[0].clientY}:{x:e.clientX,y:e.clientY};
+  const pos=getCanvasPos(p.x,p.y);
+  const c=Math.floor(pos.x/cellSize),r=Math.floor(pos.y/cellSize);
+  if(r>=0&&r<maze.length&&c>=0&&c<maze[0].length&&(r!==player.y||c!==player.x)){
+    if(canMove(player.y,player.x,r,c)){
+      player.y=r;player.x=c;
+      if(!trail.find(t=>t.x===c&&t.y===r))trail.push({x:c,y:r});
+      if(player.x===goal.x&&player.y===goal.y)completeLevel();
+    }
+  }
+  drawScene();
+}
+
+function handleUp(){if(isDragging){isDragging=false;if(!completed)statusEl.textContent='👆 繼續走！走到星星那邊！';drawScene();}}
+
+function canMove(fr,fc,tr,tc){
+  const dr=tr-fr,dc=tc-fc;
+  if(dr===1&&dc===0&&!maze[fr][fc].bottom)return true;
+  if(dr===-1&&dc===0&&!maze[fr][fc].top)return true;
+  if(dr===0&&dc===1&&!maze[fr][fc].right)return true;
+  if(dr===0&&dc===-1&&!maze[fr][fc].left)return true;
+  return false;
+}
+
+canvas.addEventListener('mousedown',handleDown);
+canvas.addEventListener('mousemove',handleMove);
+canvas.addEventListener('mouseup',handleUp);
+canvas.addEventListener('mouseleave',handleUp);
+canvas.addEventListener('touchstart',e=>{e.preventDefault();handleDown(e);},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();handleMove(e);},{passive:false});
+canvas.addEventListener('touchend',e=>{e.preventDefault();handleUp(e);},{passive:false});
+
+function completeLevel(){
+  completed=true;isDragging=false;
+  statusEl.textContent='🎉 太棒了！你走出迷宮了！';
+  playCelebration();showConfetti();speak('太棒了！你走出迷宮了！');
+}
+
+let pulseTime=0;
+function drawScene(){
+  ctx.clearRect(0,0,W,H);
+  if(maze.length===0)return;
+  const cols=maze[0].length,rows=maze.length,cs=cellSize;
+  ctx.fillStyle='#FFFDE7';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#5D4037';ctx.lineWidth=Math.max(3,cs*0.08);ctx.lineCap='round';
+  ctx.strokeRect(0,0,W,H);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const x=c*cs,y=r*cs,cell=maze[r][c];
+    if(cell.top){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+cs,y);ctx.stroke();}
+    if(cell.right){ctx.beginPath();ctx.moveTo(x+cs,y);ctx.lineTo(x+cs,y+cs);ctx.stroke();}
+    if(cell.bottom){ctx.beginPath();ctx.moveTo(x,y+cs);ctx.lineTo(x+cs,y+cs);ctx.stroke();}
+    if(cell.left){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+cs);ctx.stroke();}
+  }
+  if(trail.length>1){
+    ctx.beginPath();ctx.strokeStyle='rgba(255,183,77,0.5)';ctx.lineWidth=cs*0.3;ctx.lineCap='round';ctx.lineJoin='round';
+    for(let i=0;i<trail.length;i++){const cx=trail[i].x*cs+cs/2,cy=trail[i].y*cs+cs/2;i===0?ctx.moveTo(cx,cy):ctx.lineTo(cx,cy);}
+    ctx.stroke();
+  }
+  const gx=goal.x*cs+cs/2,gy=goal.y*cs+cs/2;
+  ctx.font=`${Math.round(cs*0.6)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('⭐',gx,gy);
+  const px=player.x*cs+cs/2,py=player.y*cs+cs/2;
+  if(completed){ctx.font=`${Math.round(cs*0.7)}px sans-serif`;ctx.fillText('🎉',px,py);}else{
+    pulseTime+=0.05;const s=1+Math.sin(pulseTime)*0.06;
+    ctx.save();ctx.translate(px,py);ctx.scale(s,s);
+    ctx.font=`${Math.round(cs*0.6)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🐶',0,0);
+    ctx.restore();
+  }
+  animFrame=requestAnimationFrame(drawScene);
+}
+
+function playCelebration(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const now=ctx.currentTime;
+    [523,659,784,1047].forEach((f,i)=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(0,now+i*0.1);g.gain.linearRampToValueAtTime(0.2,now+i*0.1+0.04);
+      g.gain.exponentialRampToValueAtTime(0.001,now+i*0.1+0.5);
+      o.connect(g);g.connect(ctx.destination);
+      o.start(now+i*0.1);o.stop(now+i*0.1+0.5);
+    });
+  }catch(e){}
+}
+
+function speak(text){
+  if(!window.speechSynthesis)return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='zh-TW';u.rate=1.0;u.pitch=1.2;
+  window.speechSynthesis.speak(u);
+}
+
+function showConfetti(){
+  celebration.classList.add('active');
+  for(let i=0;i<40;i++){
+    const c=document.createElement('div');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=['#FF6B6B','#FFD93D','#4D96FF','#6BCB77','#9B59B6','#FD79A8'][Math.floor(Math.random()*6)];
+    c.style.width=(Math.random()*8+5)+'px';c.style.height=(Math.random()*8+5)+'px';
+    c.style.borderRadius=Math.random()>0.5?'50%':'2px';
+    c.style.animationDuration=(Math.random()*2+1.5)+'s';c.style.animationDelay=Math.random()*0.6+'s';
+    celebration.appendChild(c);
+  }
+  setTimeout(()=>{celebration.classList.remove('active');celebration.querySelectorAll('.confetti').forEach(el=>el.remove());},4000);
+}
+
+document.getElementById('reset-btn').addEventListener('click',()=>loadLevel(level));
+document.getElementById('reset-btn').addEventListener('touchstart',e=>{e.preventDefault();loadLevel(level);},{passive:false});
+document.getElementById('next-btn').addEventListener('click',()=>{level=(level+1)%3;loadLevel(level);});
+document.getElementById('next-btn').addEventListener('touchstart',e=>{e.preventDefault();level=(level+1)%3;loadLevel(level);},{passive:false});
+
+resize();
+loadLevel(0);
+</script>
+</body>
+</html>
